@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Location Sender</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            text-align: center;
+        }
+        button {
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px 32px;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        #status {
+            margin: 20px;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <h1>📍 Location Sender</h1>
+    <p>Click the button below to share your location with the server.</p>
+    
+    <button onclick="getLocation()">Share My Location</button>
+    
+    <div id="status"></div>
+    
+    <script>
+        function updateStatus(message, type = 'info') {
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = message;
+            statusDiv.className = type;
+        }
+
+        function getLocation() {
+            updateStatus('Requesting location access...', 'info');
+            
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(sendPosition, showError, {
+                    enableHighAccuracy: true,
+                    timeout: 10000,
+                    maximumAge: 0
+                });
+            } else {
+                updateStatus('Geolocation is not supported by this browser.', 'error');
+            }
+        }
+
+        function sendPosition(position) {
+            const latitude = position.coords.latitude;
+            const longitude = position.coords.longitude;
+            
+            updateStatus(`Location obtained: ${latitude.toFixed(6)}, ${longitude.toFixed(6)}<br>Sending to server...`, 'info');
+
+            fetch('http://localhost:3000/location', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ 
+                    latitude: latitude,
+                    longitude: longitude 
+                })
+            })
+            .then(response => {
+                if (response.ok) {
+                    return response.json();
+                } else {
+                    throw new Error('Failed to send location.');
+                }
+            })
+            .then(data => {
+                updateStatus('✅ Location sent successfully!<br>' + 
+                            `Latitude: ${latitude.toFixed(6)}<br>` +
+                            `Longitude: ${longitude.toFixed(6)}<br>` +
+                            `Server response: ${data.message}`, 'success');
+                console.log('Location sent successfully:', data);
+            })
+            .catch(error => {
+                updateStatus('❌ Error: ' + error.message, 'error');
+                console.error('Error:', error);
+            });
+        }
+
+        function showError(error) {
+            let errorMessage = 'Unknown error occurred.';
+            
+            switch (error.code) {
+                case error.PERMISSION_DENIED:
+                    errorMessage = 'User denied the request for Geolocation. Please allow location access and try again.';
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    errorMessage = 'Location information is unavailable.';
+                    break;
+                case error.TIMEOUT:
+                    errorMessage = 'The request to get user location timed out.';
+                    break;
+                case error.UNKNOWN_ERROR:
+                    errorMessage = 'An unknown error occurred.';
+                    break;
+            }
+            
+            updateStatus('❌ ' + errorMessage, 'error');
+        }
+
+        // Initialize page
+        updateStatus('Click the "Share My Location" button to begin.', 'info');
+    </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+Step 1: Install Express
+Open your terminal/command prompt in the project folder and run:
+
+bash
+npm init -y
+npm install express
+
+
+
+Step 3: Run the Node.js server
+bash
+node geocode.js
+
+
+
+
+Step 1: Install Python dependencies
+bash
+pip install flask flask-cors
+
+
+
+
